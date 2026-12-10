@@ -1,5 +1,7 @@
 # Varalustro
 
+Live map (aggregate layer only): https://varalustro.pages.dev
+
 ## Summary
 
 **Why this matters.** In 2016, researchers in Portland, Oregon, found toxic metals in the air that routine monitoring had missed, and residents learned long after the first signs (OPB, March 3, 2016). Public health signals are often thin, slow or scattered. Varalustro shows how private signals can be pooled, encrypted end to end, to show risk sooner without exposing anyone.

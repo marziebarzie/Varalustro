@@ -39,7 +39,8 @@ def main():
 
     # Keep previews out of search results until the site is public.
     with open(os.path.join(SITE, "_headers"), "w", encoding="utf-8", newline="\n") as f:
-        f.write("/*\n  X-Robots-Tag: noindex\n  Referrer-Policy: no-referrer\n")
+        f.write("/*\n  X-Robots-Tag: noindex\n  Referrer-Policy: no-referrer\n\n"
+                "/nowcast.js\n  Content-Type: application/javascript; charset=utf-8\n")
     print("site/:", sorted(os.listdir(SITE)))
 
 
