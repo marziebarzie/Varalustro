@@ -2,7 +2,7 @@
 // Party A (agency) makes the first key share; party B (hospital) extends it
 // into the joint public key. Each secret share is written only to its own home.
 //
-// Usage: varalustro_keygen_threshold <home_A> <home_B> <public_home>
+// Usage: varalustro_keygen_threshold <home_A> <home_B> <public_home> [noise_estimate]
 #include "common.hpp"
 
 int main(int argc, char* argv[]) {
@@ -17,6 +17,16 @@ int main(int argc, char* argv[]) {
     p.SetScalingModSize(vl::kScalingBits);
     p.SetFirstModSize(vl::kFirstModBits);
     p.SetScalingTechnique(FLEXIBLEAUTO);
+    // CKKS noise flooding (OpenFHE NOISE_FLOODING_DECRYPT, phase 2 of 2): every
+    // decryption, including each party's partial decryption, adds flooding
+    // noise sized from the phase-1 noise estimate. (SetMultipartyMode is not
+    // available for CKKS in this OpenFHE.) Statistical security and adversarial
+    // queries stay at their defaults.
+    if (argc > 4) {
+        p.SetDecryptionNoiseMode(NOISE_FLOODING_DECRYPT);
+        p.SetExecutionMode(EXEC_EVALUATION);
+        p.SetNoiseEstimate(std::stod(argv[4]));
+    }
 
     CryptoContext<DCRTPoly> cc = GenCryptoContext(p);
     cc->Enable(PKE);

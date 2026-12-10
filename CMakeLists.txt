@@ -14,7 +14,7 @@ foreach(prog keygen encrypt server decrypt)
 endforeach()
 
 # Threshold-key prototype (synthetic data)
-foreach(prog keygen_threshold decrypt_threshold)
+foreach(prog keygen_threshold decrypt_threshold noise_estimate)
   add_executable(varalustro_${prog} threshold/${prog}.cpp)
   target_include_directories(varalustro_${prog} PRIVATE app)
   target_link_libraries(varalustro_${prog} PRIVATE Niobium::niobium_fhetch)

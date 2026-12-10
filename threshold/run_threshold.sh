@@ -14,7 +14,12 @@ rm -rf "$RUN" "$ROOT"/varalustro_server_workload_*
 mkdir -p "$A" "$B" "$PUB" "$SERVER"
 
 echo "== threshold toy: $MODE =="
-"$BUILD/varalustro_keygen_threshold" "$A" "$B" "$PUB"
+NOISE=""
+if [ "${FLOOD:-1}" = "1" ]; then
+  NOISE=$("$BUILD/varalustro_noise_estimate" "$ROOT/data/client_counts_synthetic.csv" "$ROOT/data/server_model.csv")
+  echo "noise flooding: phase-1 noise estimate (log2) $NOISE"
+fi
+"$BUILD/varalustro_keygen_threshold" "$A" "$B" "$PUB" $NOISE
 "$BUILD/varalustro_encrypt" "$PUB" "$ROOT/data/client_counts_synthetic.csv"   # under the joint public key
 cp "$PUB/cc.bin" "$PUB/pk.bin" "$PUB"/ct_lag*.bin "$ROOT/data/server_model.csv" "$SERVER/"
 for f in sk.bin sk_share.bin; do [ ! -e "$SERVER/$f" ] || { echo "[FATAL] secret material in server home"; exit 1; }; done

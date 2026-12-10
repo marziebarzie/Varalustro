@@ -16,9 +16,9 @@ Live map (aggregate layer only): https://varalustro.pages.dev
 
 **Running today:** the encrypted nowcast on the Fog, matched to the plaintext twin on all 4,343 state-days.
 
-A 2-of-2 threshold-key prototype (agency and one hospital) runs the same nowcast, a circuit that needs no evaluation keys, on the Fog with synthetic data; neither party can decrypt alone; no risk level changes across the 4,343 state-days. Prototype: uses OpenFHE's default threshold mode. Production would enable OpenFHE's noise-flooding mode for CKKS threshold decryption, which is expected to run on the Fog (not yet tested). Code and run script: `threshold/` (`bash threshold/run_threshold.sh`).
+A 2-of-2 threshold-key prototype (agency and one hospital) runs the same nowcast, a circuit that needs no evaluation keys, on the Fog with synthetic data and noise flooding; neither party can decrypt alone; max difference from the plaintext twin about 1e-8, with no risk level changes across the 4,343 state-days. Prototype: tested on the Fog with OpenFHE's CKKS noise-flooding decryption mode (NOISE_FLOODING_DECRYPT, two-phase noise estimation), which OpenFHE still marks as experimental. Statistical security and adversarial query settings were left at library defaults and would be chosen deliberately for production. (OpenFHE's NOISE_FLOODING_MULTIPARTY mode applies to BFV/BGV, not CKKS.) Code and run script: `threshold/` (`bash threshold/run_threshold.sh`).
 
-**Next:** threshold keys in the main pipeline (with noise flooding), so no single party can decrypt alone, and encrypted self-reports from people's own devices (see Where this goes).
+**Next:** threshold keys with noise flooding in the main pipeline, with production security settings, so no single party can decrypt alone, and encrypted self-reports from people's own devices (see Where this goes).
 
 **Honest limits.** The search counts here are **synthetic** and were generated to run ahead of wastewater, so this shows the method works end to end, not that real search data predicts illness or that a real lead time exists. States under the minimum group size show "not enough data". For public health readiness only.
 
@@ -141,7 +141,7 @@ Each run checks the decrypted estimates against the plaintext twin (`data/twin.c
 | `app/keygen.cpp`, `encrypt.cpp`, `decrypt.cpp` | Agency and provider side |
 | `app/server.cpp` | Compute side: CPU, simulator or Fog |
 | `run_test.sh` | Runs keygen, encrypt, server and decrypt with separate client and server folders |
-| `threshold/` | 2-of-2 threshold-key prototype: joint keygen, fused decryption, single-party check |
+| `threshold/` | 2-of-2 threshold-key prototype: noise estimate, joint keygen, fused decryption with noise flooding, single-party check |
 | `web/` | The map page, local working copy |
 | `site/` | Public copy of the map, aggregate layer only (`python design/build_site.py`) |
 | `data/` | Derived inputs. `data/raw` (the cached CDC file) is not in the repository; see `data/README.md` |
