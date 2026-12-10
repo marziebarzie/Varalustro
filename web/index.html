@@ -5,68 +5,92 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Varalustro: wastewater levels and encrypted daily estimates</title>
 <style>
+  /* STARLITE: near-black navy, frosted glass panels, one blue level scale (darker = lower, brighter = higher). */
   :root {
-    --surface: #fbfcfe;
-    --on-surface: #1b1d22;
-    --on-surface-variant: #464a54;
-    --surface-container: #eef1f6;
-    --outline: #747985;
-    --outline-variant: #c4c8d2;
-    --primary: #2d4b8e;
-    --on-primary: #ffffff;
-    --notice: #fff4d6;
-    --on-notice: #4a3a00;
-    /* Level scale: one hue, light to dark, color-blind safe, no alarm red. */
-    --lvl0: #eaf2fb; --lvl1: #bcd5ee; --lvl2: #84abd9; --lvl3: #4c71b4; --lvl4: #26357c;
-    --on-lvl-light: #1b1d22; --on-lvl-dark: #ffffff;
+    --bg: #030712;
+    --glass: rgba(15, 23, 42, 0.85);
+    --glass-border: rgba(255, 255, 255, 0.10);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-deep: #0284c7;
+    --on-accent: #030712;
+    --notice-bg: rgba(56, 189, 248, 0.10);
+    /* Level scale, one blue, higher risk brighter. Every level is at least 2.5:1 against the panel and
+       about 1.5:1 against its neighbour. White text on levels 0 and 1, navy text on 2 to 4 (all at least 4.5:1). */
+    --lvl0: #1f5a9e; --lvl1: #2b78c6; --lvl2: #3f98e6; --lvl3: #74bdf2; --lvl4: #b5e1fb;
+    --tile-border: rgba(255, 255, 255, 0.12);
+    --on-lvl-dark: #ffffff; --on-lvl-bright: #030712;
+    --heading-font: "Outfit", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --body-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-         background: var(--surface); color: var(--on-surface); }
-  main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
-  h1 { font-size: 28px; line-height: 36px; margin: 0 0 4px; font-weight: 600; }
-  .sub { color: var(--on-surface-variant); margin: 0 0 16px; }
-  .notice { background: var(--notice); color: var(--on-notice); border-radius: 12px;
-            padding: 12px 16px; margin: 0 0 16px; }
+  body { margin: 0; font: 16px/1.5 var(--body-font); background: var(--bg); color: var(--text); }
+  main { max-width: 1080px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1, h2, .message { font-family: var(--heading-font); }
+  .glass { background: var(--glass); border: 1px solid var(--glass-border); border-radius: 16px;
+           -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  header.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 4px; }
+  h1 { font-size: 30px; line-height: 38px; margin: 0; font-weight: 600; letter-spacing: .2px; }
+  .badge { font-size: 12px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: var(--accent);
+           border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 999px; padding: 2px 10px; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; padding: 0; list-style: none; }
+  .pills li { font-size: 13px; color: var(--text); background: var(--glass); border: 1px solid var(--glass-border);
+              border-radius: 999px; padding: 4px 12px; }
+  .pills b { color: var(--accent); font-weight: 600; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  .notice { background: var(--notice-bg); color: var(--text); border: 1px solid rgba(56, 189, 248, 0.30);
+            border-radius: 12px; padding: 12px 16px; margin: 0 0 16px; }
   .message { font-size: 20px; line-height: 28px; margin: 0 0 8px; font-weight: 500; }
-  .action { margin: 0 0 16px; color: var(--on-surface-variant); }
-  .controls { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin: 0 0 16px; }
+  .action { margin: 0 0 16px; color: var(--muted); }
+  .controls { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin: 0 0 16px; padding: 8px 16px; }
   .controls label { font-weight: 500; }
-  .play { font: inherit; font-weight: 500; min-height: 48px; padding: 0 20px; border-radius: 24px;
-          border: 1px solid var(--outline); background: var(--surface); color: var(--primary); cursor: pointer; }
-  .play:hover { background: var(--surface-container); }
-  .play:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
-  input[type=range] { width: min(420px, 100%); height: 48px; accent-color: var(--primary); }
+  .play { font: inherit; font-weight: 600; min-height: 48px; padding: 0 22px; border-radius: 24px; border: 0;
+          background: linear-gradient(90deg, var(--accent-deep), var(--accent)); color: var(--on-accent); cursor: pointer; }
+  .play:hover { filter: brightness(1.08); }
+  .play:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+  input[type=range] { width: min(420px, 100%); height: 48px; accent-color: var(--accent); }
   .layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 24px; }
   @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+  .mapcard { padding: 16px; }
   .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
-  .tile { aspect-ratio: 1; min-width: 0; border: 1px solid var(--outline-variant); border-radius: 8px;
+  .tile { aspect-ratio: 1; min-width: 0; border: 1px solid var(--tile-border); border-radius: 8px;
           display: flex; flex-direction: column; align-items: center; justify-content: center;
           font: inherit; font-size: 13px; line-height: 16px; padding: 0; cursor: pointer;
-          position: relative; color: var(--on-lvl-light); background: var(--surface-container); }
+          position: relative; color: var(--on-lvl-dark); background: var(--glass); }
   .tile .code { font-weight: 600; }
   .tile .arrow { font-size: 15px; }
   .tile:hover::after, .tile:focus-visible::after { content: ""; position: absolute; inset: 0;
-          border-radius: 7px; background: rgba(27,29,34,.08); }
-  .tile:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
-  .tile[aria-pressed=true] { outline: 3px solid var(--on-surface); outline-offset: 1px; }
-  .tile.dark { color: var(--on-lvl-dark); }
-  .tile.nodata { background: repeating-linear-gradient(45deg, var(--surface-container) 0 6px, #ffffff 6px 12px);
-                 color: var(--on-surface-variant); }
-  .panel { background: var(--surface-container); border-radius: 16px; padding: 16px; }
-  .panel h2 { font-size: 22px; line-height: 28px; margin: 0 0 8px; font-weight: 600; }
-  .panel dl { margin: 0; }
-  .panel dt { font-size: 12px; letter-spacing: .5px; text-transform: uppercase; color: var(--on-surface-variant); margin-top: 12px; }
-  .panel dd { margin: 0; }
-  .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 16px 0 0; padding: 0; list-style: none; font-size: 14px; }
-  .legend li { display: flex; align-items: center; gap: 8px; }
-  .sw { width: 20px; height: 20px; border-radius: 4px; border: 1px solid var(--outline-variant); }
-  details { margin-top: 24px; }
+          border-radius: 7px; background: rgba(255, 255, 255, .10); }
+  .tile:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .tile[aria-pressed=true] { outline: 2px solid var(--accent); outline-offset: 1px;
+          box-shadow: 0 0 14px rgba(56, 189, 248, 0.45); }
+  .tile.bright { color: var(--on-lvl-bright); }
+  .tile.nodata { background: repeating-linear-gradient(45deg, #0f172a 0 6px, #1e293b 6px 12px); color: var(--muted); }
+  .panel { padding: 16px; box-shadow: 0 0 28px rgba(56, 189, 248, 0.14); align-self: start; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; }
+  .panel h2 { font-size: 22px; line-height: 28px; margin: 0; font-weight: 600; }
+  .lvl-badge { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 3px 10px; white-space: nowrap;
+               border: 1px solid var(--glass-border); }
+  .stats { display: grid; gap: 8px; margin: 0; }
+  .stat { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--glass-border); border-radius: 12px; padding: 10px 12px; }
+  .stat dt { font-size: 12px; letter-spacing: .5px; text-transform: uppercase; color: var(--muted); }
+  .stat dd { margin: 2px 0 0; }
+  .panel p { margin: 0; color: var(--text); }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; font-size: 14px; }
+  .legend li { display: flex; align-items: center; gap: 8px; border: 1px solid var(--glass-border);
+               border-radius: 999px; padding: 4px 10px 4px 6px; }
+  .legend.plain li { border: 0; padding: 4px 6px; color: var(--muted); }
+  .sw { width: 18px; height: 18px; border-radius: 999px; border: 1px solid var(--tile-border); }
+  details { margin-top: 24px; padding: 4px 16px; }
   summary { cursor: pointer; font-weight: 500; min-height: 48px; display: flex; align-items: center; }
-  footer { margin-top: 24px; font-size: 14px; color: var(--on-surface-variant); }
+  summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+  details p { color: var(--text); }
+  footer { margin-top: 24px; font-size: 14px; color: var(--muted); }
   /* Narrow screens: smaller tiles, no arrows; the trend is read in the panel. */
   @media (max-width: 499px) {
     main { padding: 16px 8px 32px; }
+    .mapcard { padding: 8px; }
     .grid { gap: 2px; }
     .tile { font-size: 11px; line-height: 13px; border-radius: 6px; }
     .tile span:not(.code) { display: none; }
@@ -75,14 +99,18 @@
 </head>
 <body>
 <main>
-  <h1>Varalustro</h1>
+  <header class="top"><h1>Varalustro</h1><span class="badge">Encrypted nowcast</span></header>
+  <ul class="pills" aria-label="Status">
+    <li>Data through <b>Nov 28</b></li>
+    <li>Fog match: <b>all 4,343 state-days</b></li>
+  </ul>
   <p class="sub">Last Friday's official CDC wastewater level for SARS-CoV-2 in each state, with a daily estimate of where the next update is heading, computed on encrypted data.</p>
   <p class="notice" role="note"><strong>Synthetic data.</strong> The symptom-query counts behind the estimates are made up for this demo, and they were built to run ahead of wastewater. The map shows that the method works. It does not show that real search data predicts illness.</p>
 
   <p class="message" id="message" aria-live="polite"></p>
   <p class="action">For readiness planning only. Use "likely rising" as a prompt to check staffing and supplies, and confirm against the next Friday CDC update. This is not about any person, and it is not medical advice.</p>
 
-  <div class="controls">
+  <div class="controls glass">
     <label for="day">Date</label>
     <input type="range" id="day" min="0" max="0" step="1">
     <output id="dayLabel" for="day"></output>
@@ -90,21 +118,21 @@
   </div>
 
   <div class="layout">
-    <section aria-label="Map of states">
+    <section class="mapcard glass" aria-label="Map of states">
       <div class="grid" id="grid"></div>
       <ul class="legend" id="legend" aria-label="Legend"></ul>
-      <ul class="legend" aria-label="Arrow meanings">
+      <ul class="legend plain" aria-label="Arrow meanings">
         <li>↑ likely rising</li><li>→ no clear change</li><li>↓ likely falling</li>
-        <li><span class="sw" style="background:repeating-linear-gradient(45deg,#eef1f6 0 4px,#fff 4px 8px)"></span>not enough data</li>
+        <li><span class="sw" style="background:repeating-linear-gradient(45deg,#0f172a 0 4px,#1e293b 4px 8px)"></span>not enough data</li>
       </ul>
     </section>
-    <aside class="panel" aria-live="polite" id="panel">
+    <aside class="panel glass" aria-live="polite" id="panel">
       <h2>Pick a state</h2>
       <p>Select a state to read its official level and its estimate.</p>
     </aside>
   </div>
 
-  <details>
+  <details class="glass">
     <summary>How this works</summary>
     <p>Each provider sends daily counts of respiratory symptom searches by state, encrypted with the health agency's public key. The computing service multiplies and adds those encrypted counts with its model and never sees them. Only the agency can decrypt the result. Every Friday the official CDC wastewater value recalibrates the model, and every estimate is anchored to it.</p>
     <p>A state shows "not enough data" when its last 7 days hold fewer than <span id="minGroup"></span> searches in total. Its counts are replaced with zeros before encryption, so the real counts never enter and small groups cannot be singled out. North Dakota has no CDC wastewater data in this window.</p>
@@ -161,7 +189,7 @@
     let up = 0, down = 0, shown = 0;
     POS.forEach(([s]) => {
       const r = rec(s), b = tiles[s], t = trend(r);
-      b.classList.remove("dark", "nodata");
+      b.classList.remove("bright", "nodata");
       if (r.a === undefined || r.st !== "ok") {
         b.classList.add("nodata");
         b.style.background = "";
@@ -171,7 +199,7 @@
       }
       const L = lvl(r.a);
       b.style.background = `var(--lvl${L})`;
-      if (L >= 3) b.classList.add("dark");
+      if (L >= 2) b.classList.add("bright");
       b.innerHTML = `<span class="code">${s}</span><span class="arrow" aria-hidden="true">${t.arrow}</span>`;
       b.setAttribute("aria-label", `${NAMES[s]}: official level ${N.levels[L]}, ${t.word}`);
       shown++; if (t.arrow === "↑") up++; if (t.arrow === "↓") down++;
@@ -186,19 +214,22 @@
     current = s; tiles[s].setAttribute("aria-pressed", "true");
     const r = rec(s), p = document.getElementById("panel");
     if (r.st === "no_cdc_data") {
-      p.innerHTML = `<h2>${NAMES[s]}</h2><p>No CDC wastewater data for this state in this window, so there is nothing to anchor an estimate to.</p>`;
+      p.innerHTML = `<div class="panel-head"><h2>${NAMES[s]}</h2><span class="lvl-badge">No data</span></div><p>No CDC wastewater data for this state in this window, so there is nothing to anchor an estimate to.</p>`;
       return;
     }
+    const L = r.a !== undefined ? lvl(r.a) : null;
+    const head = `<div class="panel-head"><h2>${NAMES[s]}</h2>` + (L === null ? "" :
+      `<span class="lvl-badge" style="background:var(--lvl${L});color:${L >= 2 ? "var(--on-lvl-bright)" : "var(--on-lvl-dark)"}">${N.levels[L]}</span>`) + `</div>`;
     const off = r.a !== undefined
-      ? `<dt>Official level, week ending ${fmtDate(r.aw)}</dt><dd>${N.levels[lvl(r.a)]} (${r.a.toFixed(1)})</dd>` : "";
+      ? `<div class="stat"><dt>Official level, week ending ${fmtDate(r.aw)}</dt><dd>${N.levels[L]} (${r.a.toFixed(1)})</dd></div>` : "";
     if (r.st !== "ok") {
-      p.innerHTML = `<h2>${NAMES[s]}</h2><dl>${off}<dt>Estimate</dt><dd>Not enough data. Fewer than ${N.min_group} searches in the last 7 days, so these counts were not used.</dd></dl>`;
+      p.innerHTML = `${head}<dl class="stats">${off}<div class="stat"><dt>Estimate</dt><dd>Not enough data. Fewer than ${N.min_group} searches in the last 7 days, so these counts were not used.</dd></div></dl>`;
       return;
     }
     const t = trend(r);
-    p.innerHTML = `<h2>${NAMES[s]}</h2><dl>${off}
-      <dt>Heading</dt><dd>${t.word}${t.arrow === "→" ? "<br>The likely range includes this week's level, so no clear change yet." : ""}</dd>
-      <dt>Estimate for the next update</dt><dd>${N.levels[lvl(r.e)]}, about ${r.e.toFixed(1)}, usually between ${Math.max(0, r.e - r.b).toFixed(1)} and ${(r.e + r.b).toFixed(1)}</dd></dl>`;
+    p.innerHTML = `${head}<dl class="stats">${off}
+      <div class="stat"><dt>Heading</dt><dd>${t.word}${t.arrow === "→" ? "<br>The likely range includes this week's level, so no clear change yet." : ""}</dd></div>
+      <div class="stat"><dt>Estimate for the next update</dt><dd>${N.levels[lvl(r.e)]}, about ${r.e.toFixed(1)}, usually between ${Math.max(0, r.e - r.b).toFixed(1)} and ${(r.e + r.b).toFixed(1)}</dd></div></dl>`;
   }
 
   slider.addEventListener("input", draw);
