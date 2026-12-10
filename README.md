@@ -80,7 +80,7 @@ The same estimate as the Fog handled it, from the encrypted result of the Fog ru
 
 Not covered: a malicious compute service that returns a wrong result, side channels such as timing, and collusion between the agency and a provider. Publishing decrypted CKKS values is a known risk class; values are rounded to two decimals, and this is not a full mitigation.
 
-**Next step: threshold keys.** With several agencies sharing oversight, the secret key would be split so that decryption needs several of them together (threshold or multiparty CKKS). No single party could then decrypt alone. A 2-of-2 prototype already runs on the Fog (see Running today); bringing it into the main pipeline is the next step.
+**Next step: threshold keys.** With the agency and each hospital holding a share, decryption needs them together (threshold or multiparty CKKS). No single party could then decrypt alone. A 2-of-2 prototype already runs on the Fog (see Running today); bringing it into the main pipeline is the next step.
 
 ## What happens on the Fog
 
@@ -109,9 +109,6 @@ The weights already include each state's panel size, so one multiply turns a cou
 |---|---|
 | Encrypted result on the Fog vs plaintext twin | max difference 1.2e-9 over 4,343 state-days, 0 level changes |
 | Same check on CPU and in the local simulator | same agreement |
-| Estimate vs the CDC value it was estimating, November (synthetic searches) | mean absolute error 1.04, same level 75% of the time |
-
-The last row measures the model, not the encryption, and it rests on synthetic searches built to lead wastewater.
 
 The plaintext twin (`data/twin.csv`, written by `design/design.py`) runs the exact circuit arithmetic in ordinary floating point, so any difference in the encrypted result comes from encryption alone. The plaintext twin and the encrypted circuit design follow Niobium's FHE Application Design Skill.
 
