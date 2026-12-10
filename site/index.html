@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Varalustro: wastewater levels and encrypted daily estimates</title>
+<style>
+  :root {
+    --surface: #fbfcfe;
+    --on-surface: #1b1d22;
+    --on-surface-variant: #464a54;
+    --surface-container: #eef1f6;
+    --outline: #747985;
+    --outline-variant: #c4c8d2;
+    --primary: #2d4b8e;
+    --on-primary: #ffffff;
+    --notice: #fff4d6;
+    --on-notice: #4a3a00;
+    /* Level scale: one hue, light to dark, color-blind safe, no alarm red. */
+    --lvl0: #eaf2fb; --lvl1: #bcd5ee; --lvl2: #84abd9; --lvl3: #4c71b4; --lvl4: #26357c;
+    --on-lvl-light: #1b1d22; --on-lvl-dark: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--surface); color: var(--on-surface); }
+  main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 28px; line-height: 36px; margin: 0 0 4px; font-weight: 600; }
+  .sub { color: var(--on-surface-variant); margin: 0 0 16px; }
+  .notice { background: var(--notice); color: var(--on-notice); border-radius: 12px;
+            padding: 12px 16px; margin: 0 0 16px; }
+  .message { font-size: 20px; line-height: 28px; margin: 0 0 8px; font-weight: 500; }
+  .action { margin: 0 0 16px; color: var(--on-surface-variant); }
+  .controls { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin: 0 0 16px; }
+  .controls label { font-weight: 500; }
+  .play { font: inherit; font-weight: 500; min-height: 48px; padding: 0 20px; border-radius: 24px;
+          border: 1px solid var(--outline); background: var(--surface); color: var(--primary); cursor: pointer; }
+  .play:hover { background: var(--surface-container); }
+  .play:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+  input[type=range] { width: min(420px, 100%); height: 48px; accent-color: var(--primary); }
+  .layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 24px; }
+  @media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+  .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
+  .tile { aspect-ratio: 1; min-width: 0; border: 1px solid var(--outline-variant); border-radius: 8px;
+          display: flex; flex-direction: column; align-items: center; justify-content: center;
+          font: inherit; font-size: 13px; line-height: 16px; padding: 0; cursor: pointer;
+          position: relative; color: var(--on-lvl-light); background: var(--surface-container); }
+  .tile .code { font-weight: 600; }
+  .tile .arrow { font-size: 15px; }
+  .tile:hover::after, .tile:focus-visible::after { content: ""; position: absolute; inset: 0;
+          border-radius: 7px; background: rgba(27,29,34,.08); }
+  .tile:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+  .tile[aria-pressed=true] { outline: 3px solid var(--on-surface); outline-offset: 1px; }
+  .tile.dark { color: var(--on-lvl-dark); }
+  .tile.nodata { background: repeating-linear-gradient(45deg, var(--surface-container) 0 6px, #ffffff 6px 12px);
+                 color: var(--on-surface-variant); }
+  .panel { background: var(--surface-container); border-radius: 16px; padding: 16px; }
+  .panel h2 { font-size: 22px; line-height: 28px; margin: 0 0 8px; font-weight: 600; }
+  .panel dl { margin: 0; }
+  .panel dt { font-size: 12px; letter-spacing: .5px; text-transform: uppercase; color: var(--on-surface-variant); margin-top: 12px; }
+  .panel dd { margin: 0; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 16px 0 0; padding: 0; list-style: none; font-size: 14px; }
+  .legend li { display: flex; align-items: center; gap: 8px; }
+  .sw { width: 20px; height: 20px; border-radius: 4px; border: 1px solid var(--outline-variant); }
+  details { margin-top: 24px; }
+  summary { cursor: pointer; font-weight: 500; min-height: 48px; display: flex; align-items: center; }
+  footer { margin-top: 24px; font-size: 14px; color: var(--on-surface-variant); }
+  /* Narrow screens: smaller tiles, no arrows; the trend is read in the panel. */
+  @media (max-width: 499px) {
+    main { padding: 16px 8px 32px; }
+    .grid { gap: 2px; }
+    .tile { font-size: 11px; line-height: 13px; border-radius: 6px; }
+    .tile span:not(.code) { display: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Varalustro</h1>
+  <p class="sub">Last Friday's official CDC wastewater level for SARS-CoV-2 in each state, with a daily estimate of where the next update is heading, computed on encrypted data.</p>
+  <p class="notice" role="note"><strong>Synthetic data.</strong> The symptom-query counts behind the estimates are made up for this demo, and they were built to run ahead of wastewater. The map shows that the method works. It does not show that real search data predicts illness.</p>
+
+  <p class="message" id="message" aria-live="polite"></p>
+  <p class="action">For readiness planning only. Use "likely rising" as a prompt to check staffing and supplies, and confirm against the next Friday CDC update. This is not about any person, and it is not medical advice.</p>
+
+  <div class="controls">
+    <label for="day">Date</label>
+    <input type="range" id="day" min="0" max="0" step="1">
+    <output id="dayLabel" for="day"></output>
+    <button type="button" id="play" class="play">Play from Aug 28</button>
+  </div>
+
+  <div class="layout">
+    <section aria-label="Map of states">
+      <div class="grid" id="grid"></div>
+      <ul class="legend" id="legend" aria-label="Legend"></ul>
+      <ul class="legend" aria-label="Arrow meanings">
+        <li>↑ likely rising</li><li>→ no clear change</li><li>↓ likely falling</li>
+        <li><span class="sw" style="background:repeating-linear-gradient(45deg,#eef1f6 0 4px,#fff 4px 8px)"></span>not enough data</li>
+      </ul>
+    </section>
+    <aside class="panel" aria-live="polite" id="panel">
+      <h2>Pick a state</h2>
+      <p>Select a state to read its official level and its estimate.</p>
+    </aside>
+  </div>
+
+  <details>
+    <summary>How this works</summary>
+    <p>Each provider sends daily counts of respiratory symptom searches by state, encrypted with the health agency's public key. The computing service multiplies and adds those encrypted counts with its model and never sees them. Only the agency can decrypt the result. Every Friday the official CDC wastewater value recalibrates the model, and every estimate is anchored to it.</p>
+    <p>A state shows "not enough data" when its last 7 days hold fewer than <span id="minGroup"></span> searches in total. Its counts are replaced with zeros before encryption, so the real counts never enter and small groups cannot be singled out. North Dakota has no CDC wastewater data in this window.</p>
+    <p>The band is the range the estimate usually falls in, about 95 times out of 100 in past weeks. An arrow shows only when the whole band sits above or below last Friday's value.</p>
+  </details>
+  <footer>Wastewater data: CDC National Wastewater Surveillance System (public, US government work), including WastewaterSCAN (Stanford, Emory and Verily) data, CC BY-NC 4.0. State medians of site values, release of Dec 4, 2026. Query counts: synthetic.</footer>
+</main>
+<script src="nowcast.js"></script>
+<script>
+(function () {
+  const N = window.NOWCAST;
+  const NAMES = {AL:"Alabama",AK:"Alaska",AZ:"Arizona",AR:"Arkansas",CA:"California",CO:"Colorado",CT:"Connecticut",DE:"Delaware",DC:"District of Columbia",FL:"Florida",GA:"Georgia",HI:"Hawaii",ID:"Idaho",IL:"Illinois",IN:"Indiana",IA:"Iowa",KS:"Kansas",KY:"Kentucky",LA:"Louisiana",ME:"Maine",MD:"Maryland",MA:"Massachusetts",MI:"Michigan",MN:"Minnesota",MS:"Mississippi",MO:"Missouri",MT:"Montana",NE:"Nebraska",NV:"Nevada",NH:"New Hampshire",NJ:"New Jersey",NM:"New Mexico",NY:"New York",NC:"North Carolina",ND:"North Dakota",OH:"Ohio",OK:"Oklahoma",OR:"Oregon",PA:"Pennsylvania",RI:"Rhode Island",SC:"South Carolina",SD:"South Dakota",TN:"Tennessee",TX:"Texas",UT:"Utah",VT:"Vermont",VA:"Virginia",WA:"Washington",WV:"West Virginia",WI:"Wisconsin",WY:"Wyoming"};
+  const POS = [["AK",0,0],["ME",0,11],["WI",1,6],["VT",1,10],["NH",1,11],
+    ["WA",2,1],["ID",2,2],["MT",2,3],["ND",2,4],["MN",2,5],["IL",2,6],["MI",2,7],["NY",2,9],["MA",2,10],
+    ["OR",3,1],["NV",3,2],["WY",3,3],["SD",3,4],["IA",3,5],["IN",3,6],["OH",3,7],["PA",3,8],["NJ",3,9],["CT",3,10],["RI",3,11],
+    ["CA",4,1],["UT",4,2],["CO",4,3],["NE",4,4],["MO",4,5],["KY",4,6],["WV",4,7],["VA",4,8],["MD",4,9],["DE",4,10],
+    ["AZ",5,2],["NM",5,3],["KS",5,4],["AR",5,5],["TN",5,6],["NC",5,7],["SC",5,8],["DC",5,9],
+    ["OK",6,4],["LA",6,5],["MS",6,6],["AL",6,7],["GA",6,8],["HI",7,0],["TX",7,4],["FL",7,9]];
+  const lvl = v => { const i = N.cutoffs.findIndex(c => v <= c); return i < 0 ? 4 : i; };
+  const fmtDate = s => new Date(s + "T12:00:00").toLocaleDateString("en-US", {month: "short", day: "numeric", year: "numeric"});
+  const trend = r => {
+    if (r.st !== "ok") return null;
+    if (r.e - r.b > r.a) return {arrow: "↑", word: "likely rising"};
+    if (r.e + r.b < r.a) return {arrow: "↓", word: "likely falling"};
+    return {arrow: "→", word: "no clear change"};
+  };
+
+  document.getElementById("minGroup").textContent = N.min_group;
+  const legend = document.getElementById("legend");
+  N.levels.forEach((name, i) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="sw" style="background:var(--lvl${i})"></span>${name}`;
+    legend.appendChild(li);
+  });
+
+  const grid = document.getElementById("grid");
+  const tiles = {};
+  POS.forEach(([s, r, c]) => {
+    const b = document.createElement("button");
+    b.className = "tile"; b.style.gridRow = r + 1; b.style.gridColumn = c + 1;
+    b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", () => select(s));
+    grid.appendChild(b); tiles[s] = b;
+  });
+
+  const slider = document.getElementById("day");
+  slider.max = N.days.length - 1; slider.value = N.days.length - 1;
+  let current = null;
+
+  function rec(s) { return N.states[s][+slider.value]; }
+
+  function draw() {
+    document.getElementById("dayLabel").textContent = fmtDate(N.days[+slider.value]);
+    let up = 0, down = 0, shown = 0;
+    POS.forEach(([s]) => {
+      const r = rec(s), b = tiles[s], t = trend(r);
+      b.classList.remove("dark", "nodata");
+      if (r.a === undefined || r.st !== "ok") {
+        b.classList.add("nodata");
+        b.style.background = "";
+        b.innerHTML = `<span class="code">${s}</span><span>n/a</span>`;
+        b.setAttribute("aria-label", `${NAMES[s]}: ${r.st === "no_cdc_data" ? "no CDC data" : "not enough data"}`);
+        return;
+      }
+      const L = lvl(r.a);
+      b.style.background = `var(--lvl${L})`;
+      if (L >= 3) b.classList.add("dark");
+      b.innerHTML = `<span class="code">${s}</span><span class="arrow" aria-hidden="true">${t.arrow}</span>`;
+      b.setAttribute("aria-label", `${NAMES[s]}: official level ${N.levels[L]}, ${t.word}`);
+      shown++; if (t.arrow === "↑") up++; if (t.arrow === "↓") down++;
+    });
+    document.getElementById("message").textContent =
+      `On ${fmtDate(N.days[+slider.value])}, ${up} of ${shown} states with enough data are likely rising before the next CDC update, and ${down} ${down === 1 ? "is" : "are"} likely falling.`;
+    if (current) select(current);
+  }
+
+  function select(s) {
+    if (current) tiles[current].setAttribute("aria-pressed", "false");
+    current = s; tiles[s].setAttribute("aria-pressed", "true");
+    const r = rec(s), p = document.getElementById("panel");
+    if (r.st === "no_cdc_data") {
+      p.innerHTML = `<h2>${NAMES[s]}</h2><p>No CDC wastewater data for this state in this window, so there is nothing to anchor an estimate to.</p>`;
+      return;
+    }
+    const off = r.a !== undefined
+      ? `<dt>Official level, week ending ${fmtDate(r.aw)}</dt><dd>${N.levels[lvl(r.a)]} (${r.a.toFixed(1)})</dd>` : "";
+    if (r.st !== "ok") {
+      p.innerHTML = `<h2>${NAMES[s]}</h2><dl>${off}<dt>Estimate</dt><dd>Not enough data. Fewer than ${N.min_group} searches in the last 7 days, so these counts were not used.</dd></dl>`;
+      return;
+    }
+    const t = trend(r);
+    p.innerHTML = `<h2>${NAMES[s]}</h2><dl>${off}
+      <dt>Heading</dt><dd>${t.word}${t.arrow === "→" ? "<br>The likely range includes this week's level, so no clear change yet." : ""}</dd>
+      <dt>Estimate for the next update</dt><dd>${N.levels[lvl(r.e)]}, about ${r.e.toFixed(1)}, usually between ${Math.max(0, r.e - r.b).toFixed(1)} and ${(r.e + r.b).toFixed(1)}</dd></dl>`;
+  }
+
+  slider.addEventListener("input", draw);
+
+  // Replay: about 4 days per second from Aug 28. With reduced motion there is
+  // no animation: each press steps forward 4 days.
+  const play = document.getElementById("play");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const last = N.days.length - 1;
+  let timer = null;
+  const setDay = i => { slider.value = Math.min(i, last); draw(); };
+  const label = () => {
+    if (reduced.matches) play.textContent = +slider.value >= last ? "Play from Aug 28" : "Step forward 4 days";
+    else play.textContent = timer ? "Pause" : (+slider.value > 0 && +slider.value < last ? "Resume" : "Play from Aug 28");
+    play.setAttribute("aria-pressed", timer ? "true" : "false");
+  };
+  const stop = () => { clearInterval(timer); timer = null; label(); };
+  play.addEventListener("click", () => {
+    if (reduced.matches) {
+      setDay(+slider.value >= last ? 0 : +slider.value + 4);
+      label();
+      return;
+    }
+    if (timer) { stop(); return; }
+    if (+slider.value >= last) setDay(0);
+    timer = setInterval(() => { if (+slider.value >= last) stop(); else setDay(+slider.value + 1); }, 250);
+    label();
+  });
+  slider.addEventListener("input", () => { if (timer) stop(); else label(); });
+  reduced.addEventListener("change", () => { stop(); });
+
+  draw();
+  label();
+  // Preselect a state so the panel is never empty.
+  select(["WA", "CA", "TX", "NY"].find(s => rec(s).st === "ok") || "WA");
+})();
+</script>
+</body>
+</html>

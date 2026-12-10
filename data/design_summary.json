@@ -1,0 +1,119 @@
+{
+  "virus": "covid",
+  "lags": 7,
+  "synthetic_lead_days": 5,
+  "min_group": 200,
+  "max_count": 20000,
+  "slots_packed": 4743,
+  "slots_packed_note": "every state and day packed into the ciphertexts, including states with no CDC data and state-days under the minimum group size",
+  "first_day": "2026-08-28",
+  "last_day": "2026-11-28",
+  "states_without_cdc_data": [
+    "ND"
+  ],
+  "slots_not_enough_data": 307,
+  "states_not_enough_data_on_last_day": [
+    "AK",
+    "VT"
+  ],
+  "calibrations": {
+    "2026-08-28": {
+      "band_plus_minus": 1.452,
+      "rows": 800,
+      "condition_number": 658.1
+    },
+    "2026-09-04": {
+      "band_plus_minus": 1.536,
+      "rows": 1150,
+      "condition_number": 697.8
+    },
+    "2026-09-11": {
+      "band_plus_minus": 1.588,
+      "rows": 1500,
+      "condition_number": 737.1
+    },
+    "2026-09-18": {
+      "band_plus_minus": 1.642,
+      "rows": 1850,
+      "condition_number": 764.6
+    },
+    "2026-09-25": {
+      "band_plus_minus": 1.874,
+      "rows": 2193,
+      "condition_number": 776.3
+    },
+    "2026-10-02": {
+      "band_plus_minus": 1.922,
+      "rows": 2536,
+      "condition_number": 780.4
+    },
+    "2026-10-09": {
+      "band_plus_minus": 1.934,
+      "rows": 2879,
+      "condition_number": 788.2
+    },
+    "2026-10-16": {
+      "band_plus_minus": 1.909,
+      "rows": 3222,
+      "condition_number": 797.5
+    },
+    "2026-10-23": {
+      "band_plus_minus": 1.9,
+      "rows": 3565,
+      "condition_number": 811.0
+    },
+    "2026-10-30": {
+      "band_plus_minus": 1.904,
+      "rows": 3915,
+      "condition_number": 829.0
+    },
+    "2026-11-06": {
+      "band_plus_minus": 1.949,
+      "rows": 4265,
+      "condition_number": 839.9
+    },
+    "2026-11-13": {
+      "band_plus_minus": 2.001,
+      "rows": 4615,
+      "condition_number": 854.0
+    },
+    "2026-11-20": {
+      "band_plus_minus": 2.079,
+      "rows": 4965,
+      "condition_number": 873.0
+    },
+    "2026-11-27": {
+      "band_plus_minus": 2.143,
+      "rows": 5315,
+      "condition_number": 886.5
+    },
+    "2026-12-04": {
+      "band_plus_minus": 2.143,
+      "rows": 5315,
+      "condition_number": 886.5
+    }
+  },
+  "nov_estimate_vs_cdc": {
+    "state_days_scored": 1344,
+    "mae": 1.039,
+    "level_agreement": 0.75
+  },
+  "nov_last_official_vs_cdc": {
+    "state_days_scored": 1344,
+    "mae": 2.833,
+    "level_agreement": 0.418
+  },
+  "cutoffs": [
+    2.6,
+    4.9,
+    7.9,
+    11.6
+  ],
+  "levels": [
+    "Very Low",
+    "Low",
+    "Moderate",
+    "High",
+    "Very High"
+  ]
+}
