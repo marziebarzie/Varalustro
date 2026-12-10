@@ -2,6 +2,8 @@
 
 ## Summary
 
+**Why this matters.** In 2016, researchers in Portland, Oregon, found toxic metals in the air that routine monitoring had missed, and residents learned long after the first signs (OPB, March 3, 2016). Public health signals are often thin, slow or scattered. Varalustro shows how private signals can be pooled, encrypted end to end, to show risk sooner without exposing anyone.
+
 **What it is.** A US states map shaded by last Friday's official CDC wastewater level for SARS-CoV-2, with a daily estimate of where each state's next CDC update is heading.
 
 **Why.** Wastewater data updates once a week, so health departments wait between Fridays. Symptom-search counts arrive daily, but they are sensitive and on their own they have misled before, so they are only usable if nobody but the health agency can read them and every estimate stays anchored to wastewater.
