@@ -31,11 +31,6 @@ def main():
     worst = max(errs)
     passed = worst < TOLERANCE and flips == 0
 
-    q = summ["nov_estimate_vs_cdc"]
-    print("-- quality (plaintext design, November, synthetic queries) --")
-    print(f"  estimate vs next CDC value: mean abs error {q['mae']}, level agreement {q['level_agreement']:.0%}"
-          f" over {q['state_days_scored']} state-days")
-    print("  (queries were generated to lead wastewater, so this shows the method, not a real lead time)")
     print("-- encrypted vs plaintext twin --")
     print(f"  shown state-days {len(ok)}, max abs difference {worst:.2e} (tolerance {TOLERANCE}), level flips {flips}")
     print(f"  {'PASS' if passed else 'FAIL'}")

@@ -238,8 +238,6 @@ def main():
         "calibrations": {fr.isoformat(): {"band_plus_minus": round(c[1], 3),
                                           "rows": c[2], "condition_number": round(c[3], 1)}
                          for fr, c in sorted(calib.items())},
-        "nov_estimate_vs_cdc": score(twin),
-        "nov_last_official_vs_cdc": score(anchor_only),
         "cutoffs": CUTOFFS[VIRUS], "levels": LEVELS,
     }
     with open(os.path.join(OUT, "design_summary.json"), "w") as f:

@@ -93,16 +93,6 @@
       "condition_number": 886.5
     }
   },
-  "nov_estimate_vs_cdc": {
-    "state_days_scored": 1344,
-    "mae": 1.039,
-    "level_agreement": 0.75
-  },
-  "nov_last_official_vs_cdc": {
-    "state_days_scored": 1344,
-    "mae": 2.833,
-    "level_agreement": 0.418
-  },
   "cutoffs": [
     2.6,
     4.9,
